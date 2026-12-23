@@ -49,7 +49,7 @@ PDF Upload → Text Extraction → Text Chunking
 
 ## Author
 
-Your Name
+SAMIR SHAIKH
 
 ## Disclaimer
 
