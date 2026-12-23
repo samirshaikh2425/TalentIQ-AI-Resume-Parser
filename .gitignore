@@ -1,19 +1,19 @@
-# Environment variables
+# Secrets
 .env
+.streamlit/secrets.toml
 
-# Python cache
+# Python cache and virtual environments
 __pycache__/
-*.pyc
-
-# Virtual environment
+*.py[cod]
 venv/
 .venv/
 
 # IDE settings
 .vscode/
 
-# Temporary files
+# Logs and temporary uploads
 *.log
-
-# Uploaded resumes
 uploads/
+
+# Streamlit cache
+.streamlit/

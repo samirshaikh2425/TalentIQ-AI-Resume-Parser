@@ -1,296 +1,204 @@
 import os
-import gradio as gr
+import tempfile
+from functools import lru_cache
+from pathlib import Path
 
 from dotenv import load_dotenv
-
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_groq import ChatGroq
 
-
-# =====================================================
-# 1. LOAD ENVIRONMENT VARIABLES
-# =====================================================
-
 load_dotenv()
 
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-if not GROQ_API_KEY:
-    raise ValueError(
-        "GROQ_API_KEY not found! Please check your .env file."
+def get_groq_api_key():
+    """Read the API key from environment variables or the local .env file."""
+    api_key = os.getenv("GROQ_API_KEY")
+
+    # Streamlit Community Cloud stores deployed secrets in st.secrets,
+    # not automatically in the process environment.
+    if not api_key:
+        try:
+            import streamlit as st
+            api_key = st.secrets.get("GROQ_API_KEY")
+        except Exception:
+            api_key = None
+
+    if not api_key:
+        raise ValueError(
+            "GROQ_API_KEY is missing. Add it to your local .env file "
+            "or to your Streamlit app Secrets."
+        )
+    return api_key
+
+
+@lru_cache(maxsize=1)
+def get_llm():
+    """Create the Groq client only when a question is asked."""
+    return ChatGroq(
+        model="openai/gpt-oss-120b",
+        temperature=0,
+        api_key=get_groq_api_key(),
     )
 
 
-# =====================================================
-# 2. INITIALIZE GROQ LLM
-# =====================================================
+@lru_cache(maxsize=1)
+def get_embeddings():
+    """Load the embedding model once per running app process."""
+    return HuggingFaceEmbeddings(
+        model_name="BAAI/bge-base-en-v1.5"
+    )
 
-llm = ChatGroq(
-    model="openai/gpt-oss-120b",
-    temperature=0,
-    api_key=GROQ_API_KEY
-)
-
-
-# =====================================================
-# 3. INITIALIZE HUGGING FACE EMBEDDINGS
-# =====================================================
-
-embeddings = HuggingFaceEmbeddings(
-    model_name="BAAI/bge-base-en-v1.5"
-)
-
-
-# =====================================================
-# 4. PROCESS RESUMES
-# =====================================================
 
 def process_resumes(files):
-
+    """
+    Process Streamlit UploadedFile objects (or file paths) into a FAISS store.
+    Returns (vectorstore, status_message).
+    """
     if not files:
-        return None, "⚠️ Please upload at least one resume."
+        return None, "Please upload at least one resume PDF."
 
     all_documents = []
+    processed_count = 0
 
     try:
+        for uploaded_file in files:
+            original_name = getattr(uploaded_file, "name", None)
 
-        for file_path in files:
+            # Streamlit UploadedFile objects provide getvalue().
+            if hasattr(uploaded_file, "getvalue"):
+                file_bytes = uploaded_file.getvalue()
+                display_name = Path(original_name or "resume.pdf").name
+            else:
+                file_path = str(uploaded_file)
+                display_name = Path(file_path).name
+                with open(file_path, "rb") as source_file:
+                    file_bytes = source_file.read()
 
-            loader = PyPDFLoader(file_path)
-            documents = loader.load()
+            if not file_bytes:
+                continue
 
-            for doc in documents:
-                if doc.page_content.strip():
-                    all_documents.append(doc)
+            temp_path = None
+            try:
+                with tempfile.NamedTemporaryFile(
+                    suffix=".pdf", delete=False
+                ) as temp_file:
+                    temp_file.write(file_bytes)
+                    temp_path = temp_file.name
+
+                loader = PyPDFLoader(temp_path)
+                documents = loader.load()
+
+                for doc in documents:
+                    if doc.page_content.strip():
+                        # Preserve the user's original filename in citations.
+                        doc.metadata["source"] = display_name
+                        all_documents.append(doc)
+            finally:
+                if temp_path and os.path.exists(temp_path):
+                    os.remove(temp_path)
+
+            processed_count += 1
 
         if not all_documents:
-            return None, "⚠️ No readable content found in PDFs."
-
-        # TEXT CHUNKING
+            return None, "No readable text was found in the uploaded PDFs."
 
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=1000,
-            chunk_overlap=200
+            chunk_overlap=200,
         )
-
         chunks = splitter.split_documents(all_documents)
 
         if not chunks:
-            return None, "⚠️ No text chunks were generated."
-
-        # CREATE FAISS VECTOR DATABASE
+            return None, "No text chunks could be generated from these PDFs."
 
         vectorstore = FAISS.from_documents(
             chunks,
-            embeddings
+            get_embeddings(),
         )
 
-        return (
-            vectorstore,
-            f"""
-            ### ✅ Processing Completed!
-
-            - **Resumes processed:** {len(files)}
-            - **PDF pages extracted:** {len(all_documents)}
-            - **Text chunks created:** {len(chunks)}
-            - **Vector database:** FAISS
-            """
+        status = (
+            "### Processing completed!\n\n"
+            f"- **Resumes processed:** {processed_count}\n"
+            f"- **PDF pages extracted:** {len(all_documents)}\n"
+            f"- **Text chunks created:** {len(chunks)}\n"
+            "- **Vector database:** FAISS"
         )
+        return vectorstore, status
 
-    except Exception as e:
+    except Exception as exc:
+        return None, f"Resume processing failed: {type(exc).__name__}: {exc}"
 
-        return None, f"❌ Processing failed: {str(e)}"
-
-
-# =====================================================
-# 5. RAG QUESTION ANSWERING
-# =====================================================
 
 def ask_question(question, vectorstore):
-
+    """Retrieve relevant resume chunks and ask the Groq model."""
     if vectorstore is None:
-        return "⚠️ Please upload and process resumes first."
+        return "Please upload and process resumes first."
 
     if not question or not question.strip():
-        return "⚠️ Please enter a recruiter question."
+        return "Please enter a recruiter question."
 
     try:
-
-        # RETRIEVE RELEVANT DOCUMENTS
-
         relevant_docs = vectorstore.similarity_search_with_score(
-            question,
-            k=5
+            question.strip(),
+            k=5,
         )
 
         if not relevant_docs:
-            return "No relevant resume information found."
+            return "No relevant resume information was found."
 
-        # BUILD CONTEXT
-
-        context = ""
-
+        context_parts = []
         for doc, score in relevant_docs:
-
-            source = os.path.basename(
-                doc.metadata.get("source", "Unknown")
-            )
-
+            source = Path(
+                str(doc.metadata.get("source", "Unknown"))
+            ).name
             page = doc.metadata.get("page", "Unknown")
 
-            context += (
-                f"\nResume Source: {source}\n"
-                f"Page: {page}\n"
+            # PyPDFLoader page metadata is zero-based; display page numbers
+            # starting from 1 when the value is numeric.
+            display_page = page + 1 if isinstance(page, int) else page
+
+            context_parts.append(
+                f"Resume Source: {source}\n"
+                f"Page: {display_page}\n"
                 f"Content: {doc.page_content}\n"
                 f"FAISS Distance: {score}\n"
-                "--------------------------------\n"
+                "--------------------------------"
             )
 
-        # PROMPT
+        context = "\n\n".join(context_parts)
 
         prompt = f"""
-        You are an AI Resume Parser and Recruitment Assistant.
+            You are an AI Resume Parser and Recruitment Assistant.
 
-        Your task is to help recruiters analyze candidate resumes.
+            Answer the recruiter using ONLY the resume information provided.
 
-        INSTRUCTIONS:
+            INSTRUCTIONS:
+            1. Never invent candidate details or qualifications.
+            2. Clearly mention information that is unavailable.
+            3. Mention the source resume and page number for important claims.
+            4. Compare candidates using job-related criteria only.
+            5. Never make hiring decisions based on protected characteristics.
+            6. Present answers in a clear, structured format.
+            7. Never assume missing skills.
+            8. Distinguish explicitly mentioned skills from inferred skills.
+            9. Provide resume evidence for important claims.
+            10. Mention when retrieved information is insufficient.
+            11. Never treat similarity scores as candidate quality.
 
-        1. Answer using ONLY the resume information provided.
-        2. Never invent candidate details or qualifications.
-        3. Clearly mention unavailable information.
-        4. Mention the source resume and page number.
-        5. Compare candidates using job-related criteria only.
-        6. Never make hiring decisions based on protected characteristics.
-        7. Present answers in a structured format.
-        8. Never assume missing skills.
-        9. Distinguish explicitly mentioned skills from inferred skills.
-        10. Provide resume evidence for every important claim.
-        11. Mention when retrieved information is insufficient.
-        12. Never treat similarity scores as candidate quality.
+            RESUME CONTEXT:
+            {context}
 
-        RESUME CONTEXT:
+            RECRUITER QUESTION:
+            {question}
 
-        {context}
+            Provide a clear and structured answer.
+            """
 
-        RECRUITER QUESTION:
-
-        {question}
-
-        Provide a clear and structured answer.
-        """
-
-        # GENERATE RESPONSE
-
-        response = llm.invoke(prompt)
-
+        response = get_llm().invoke(prompt)
         return response.content
 
-    except Exception as e:
-
-        return f"❌ Error generating answer: {str(e)}"
-
-
-# =====================================================
-# 6. GRADIO INTERFACE
-# =====================================================
-
-with gr.Blocks(
-    title="TalentIQ | AI Resume Intelligence",
-    css_paths=["static/style.css"],
-    theme=gr.themes.Soft()
-) as demo:
-
-    gr.Markdown(
-        """
-        # TalentIQ
-        <div class="subtitle">
-            AI-Powered Resume Intelligence & Recruitment Assistant
-        </div>
-        """,
-        elem_classes=["main-title"]
-    )
-
-    gr.Markdown(
-        """
-        ### Step 1: Upload Resumes
-        Upload one or multiple PDF resumes.
-        """
-    )
-
-    files = gr.File(
-        label="Upload Resume PDFs",
-        file_count="multiple",
-        file_types=[".pdf"],
-        type="filepath"
-    )
-
-    process_btn = gr.Button(
-        "⚡ Process Resumes",
-        variant="primary"
-    )
-
-    status = gr.Markdown(
-        value="Upload your resumes to get started."
-    )
-
-    vectorstore_state = gr.State(value=None)
-
-    process_btn.click(
-        fn=process_resumes,
-        inputs=files,
-        outputs=[vectorstore_state, status]
-    )
-
-    gr.Markdown("---")
-
-    gr.Markdown(
-        """
-        ### Step 2: Ask Recruiter Questions
-
-        Ask questions about candidate skills, experience,
-        education and qualifications.
-        """
-    )
-
-    question = gr.Textbox(
-        label="Ask Recruiter Question",
-        placeholder="Find candidates with Python and SQL skills",
-        lines=2
-    )
-
-    ask_btn = gr.Button(
-        "Ask AI",
-        variant="primary"
-    )
-
-    answer = gr.Markdown(
-        label="AI Response"
-    )
-
-    ask_btn.click(
-        fn=ask_question,
-        inputs=[question, vectorstore_state],
-        outputs=answer
-    )
-
-    gr.Markdown(
-        """
-        ---
-        **Powered by:** LangChain | Groq | Hugging Face |
-        FAISS | Gradio
-        """
-    )
-
-
-# =====================================================
-# 7. LAUNCH APPLICATION
-# =====================================================
-
-if __name__ == "__main__":
-
-    demo.launch(
-        share=False
-    )
+    except Exception as exc:
+        return f"Error generating answer: {type(exc).__name__}: {exc}"

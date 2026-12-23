@@ -1,74 +1,261 @@
-/* =================================
-   TALENTIQ - CUSTOM STYLING
-================================= */
+/* =====================================
+   TALENTIQ - UI Design
+===================================== */
 
-.gradio-container {
-    font-family: 'Inter', sans-serif !important;
-    max-width: 1200px !important;
-    margin: auto !important;
+.stApp {
+    background: #f4f6fc;
+    color: #202b4a;
+    font-family: "Segoe UI", sans-serif;
 }
 
-/* Main background */
-
-body {
-    background: #f5f7fb !important;
+.block-container {
+    max-width: 1150px;
+    padding-top: 1.5rem !important;
+    padding-bottom: 2rem !important;
 }
 
-/* Main heading */
+/* Hide default footer */
 
-.main-title {
-    text-align: center;
-    font-size: 36px !important;
-    font-weight: 800 !important;
-    color: #26345c !important;
-    margin-bottom: 8px;
+footer {
+    visibility: hidden;
 }
 
-.subtitle {
-    text-align: center;
-    color: #737d95;
-    font-size: 15px;
-    margin-bottom: 30px;
+header[data-testid="stHeader"] {
+    background: transparent;
 }
 
-/* Section cards */
+/* =====================================
+   HERO SECTION
+===================================== */
 
-.section-card {
-    background: white;
-    padding: 25px;
-    border-radius: 16px;
-    border: 1px solid #e5e9f2;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 15px rgba(30, 45, 80, 0.04);
-}
-
-/* Buttons */
-
-button.primary {
+.hero {
     background: linear-gradient(
-        135deg,
-        #6256d9,
-        #8774ed
-    ) !important;
+        120deg,
+        #18264b,
+        #493b91,
+        #7863d9
+    );
+
+    padding: 42px 25px;
+    border-radius: 22px;
+    text-align: center;
+    margin-bottom: 35px;
+
+    box-shadow: 0 12px 30px rgba(48, 44, 112, 0.18);
+}
+
+.hero h1 {
+    color: #ffffff !important;
+    font-size: 48px !important;
+    font-weight: 800 !important;
+    letter-spacing: -1.5px;
+    margin: 0;
+}
+
+.hero p {
+    color: #e2e4ff !important;
+    font-size: 17px;
+    margin-top: 10px;
+    margin-bottom: 0;
+}
+
+/* =====================================
+   HEADINGS AND TEXT
+===================================== */
+
+h2, h3 {
+    color: #202b4a !important;
+    font-weight: 750 !important;
+}
+
+h2 {
+    font-size: 27px !important;
+}
+
+p {
+    line-height: 1.6;
+}
+
+/* =====================================
+   CONTENT CARDS
+===================================== */
+
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: #ffffff;
+    border: 1px solid #e8eaf3;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 6px 22px rgba(32, 43, 74, 0.06);
+}
+
+/* =====================================
+   FILE UPLOADER
+===================================== */
+
+[data-testid="stFileUploader"] {
+    background: #f8f8ff;
+    border: 2px dashed #b9b0ef;
+    border-radius: 15px;
+    padding: 16px;
+}
+
+[data-testid="stFileUploader"] section {
+    background: transparent;
+    border: none;
+}
+
+/* =====================================
+   GENERAL BUTTON DESIGN
+===================================== */
+
+.stButton > button,
+.stFormSubmitButton > button {
+
+    width: 100%;
+    min-height: 48px;
 
     border: none !important;
-    border-radius: 10px !important;
-    color: white !important;
-    font-weight: 600 !important;
+    border-radius: 12px !important;
+
+    background: linear-gradient(
+        110deg,
+        #594bd0,
+        #8069e8
+    ) !important;
+
+    color: #ffffff !important;
+    font-size: 16px !important;
+    font-weight: 650 !important;
+
+    transition: all 0.25s ease;
+
+    box-shadow: 0 5px 14px rgba(89, 75, 208, 0.18);
 }
 
-/* Input fields */
+.stButton > button:hover,
+.stFormSubmitButton > button:hover {
 
-textarea,
-input {
-    border-radius: 10px !important;
+    background: linear-gradient(
+        110deg,
+        #483bb9,
+        #7059d8
+    ) !important;
+
+    transform: translateY(-2px);
+
+    box-shadow: 0 8px 20px rgba(89, 75, 208, 0.28);
 }
 
-/* Footer */
+/* =====================================
+   CLEAR ALL BUTTON - RED DESIGN
+===================================== */
+
+div.st-key-clear_all_button button {
+
+    background: linear-gradient(
+        110deg,
+        #e64b5d,
+        #f47783
+    ) !important;
+
+    color: #ffffff !important;
+
+    box-shadow: 0 5px 14px rgba(230, 75, 93, 0.18);
+}
+
+div.st-key-clear_all_button button:hover {
+
+    background: linear-gradient(
+        110deg,
+        #cf3549,
+        #e65c6b
+    ) !important;
+
+    box-shadow: 0 8px 20px rgba(230, 75, 93, 0.25);
+
+    transform: translateY(-2px);
+}
+
+/* =====================================
+   INPUT FIELDS
+===================================== */
+
+.stTextInput input,
+.stTextArea textarea {
+
+    background: #ffffff !important;
+
+    border: 1px solid #dfe3f0 !important;
+
+    border-radius: 11px !important;
+
+    color: #202b4a !important;
+}
+
+.stTextInput input:focus,
+.stTextArea textarea:focus {
+
+    border-color: #7966df !important;
+
+    box-shadow: 0 0 0 2px rgba(121, 102, 223, 0.12);
+}
+
+/* =====================================
+   STATUS MESSAGES
+===================================== */
+
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+/* =====================================
+   DIVIDER
+===================================== */
+
+hr {
+    border-color: #e5e8f1;
+    margin: 28px 0;
+}
+
+/* =====================================
+   FOOTER
+===================================== */
 
 .footer {
+
     text-align: center;
-    color: #8992a6;
+
+    color: #858da5;
+
     font-size: 13px;
-    padding: 20px;
+
+    padding: 25px 0 5px;
+
+    border-top: 1px solid #e5e8f1;
+
+    margin-top: 35px;
+}
+
+/* =====================================
+   RESPONSIVE DESIGN
+===================================== */
+
+@media (max-width: 768px) {
+
+    .block-container {
+        padding: 1rem !important;
+    }
+
+    .hero {
+        padding: 28px 15px;
+        border-radius: 16px;
+    }
+
+    .hero h1 {
+        font-size: 36px !important;
+    }
+
+    .hero p {
+        font-size: 14px;
+    }
 }

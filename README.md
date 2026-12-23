@@ -1,58 +1,81 @@
 # TalentIQ – AI Resume Intelligence
 
-An AI-powered resume analysis and recruitment assistant
-built using Python, LangChain, Groq, Hugging Face,
-FAISS and Gradio.
+TalentIQ is an AI-powered resume analysis application that helps recruiters analyze multiple PDF resumes and retrieve relevant candidate information using Retrieval-Augmented Generation (RAG).
 
 ## Features
 
 - Upload multiple PDF resumes.
-- Extract resume information using PyPDFLoader.
-- Split documents into text chunks.
+- Extract text from resumes.
+- Split documents into smaller text chunks.
 - Generate embeddings using Hugging Face.
-- Store embeddings using FAISS.
-- Retrieve relevant resume information.
-- Answer recruiter questions using Groq LLM.
-- Provide source resume and page references.
-- Custom Gradio interface with CSS.
+- Store and search resume information using FAISS.
+- Ask natural-language questions about resumes.
+- Generate context-aware answers using Groq LLM.
+- Display resume source filenames and page references.
 
-## Technology Stack
+## Tech Stack
 
-- Python
-- Gradio
-- LangChain
-- Groq
-- Hugging Face Embeddings
-- FAISS
-- PyPDF
+- **Language:** Python
+- **Frontend:** Streamlit
+- **RAG Framework:** LangChain
+- **Embedding Model:** BAAI/bge-base-en-v1.5
+- **Vector Database:** FAISS
+- **LLM:** Groq (openai/gpt-oss-120b)
+- **PDF Processing:** PyPDF
 
-## Project Architecture
+## Project Structure
 
-PDF Upload → Text Extraction → Text Chunking
-→ Embeddings → FAISS Vector Database
-→ Similarity Search → Groq LLM → AI Response
+```text
+TalentIQ/
+├── main.py
+├── streamlit_app.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+└── static/
+    └── style.css
+```
 
-## Run Locally
+## Local Setup
 
-1. Clone the repository.
-2. Install dependencies:
+**1. Clone the repository**
 
-   pip install -r requirements.txt
+```bash
+git clone https://github.com/samirshaikh2425/TalentIQ-AI-Resume-Parser.git
+cd TalentIQ-AI-Resume-Parser
+```
 
-3. Create a .env file and add your Groq API key:
+**2. Create a virtual environment**
 
-   GROQ_API_KEY=your_api_key
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
 
-4. Run:
+**3. Install dependencies**
 
-   python main.py
+```bash
+pip install -r requirements.txt
+```
+
+**4. Configure API key**
+
+Create a `.env` file:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+```
+
+**5. Run the application**
+
+```
+streamlit run streamlit_app.py
+```
+
+
 
 ## Author
 
-SAMIR SHAIKH
+**SAMIR SHAIKH**
 
-## Disclaimer
-
-AI-generated resume analysis may be incomplete.
-Recruiters should verify information against
-the original resume.
+GitHub: [samirshaikh2425](https://github.com/samirshaikh2425)
