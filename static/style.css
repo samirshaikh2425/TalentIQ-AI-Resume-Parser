@@ -1,0 +1,74 @@
+/* =================================
+   TALENTIQ - CUSTOM STYLING
+================================= */
+
+.gradio-container {
+    font-family: 'Inter', sans-serif !important;
+    max-width: 1200px !important;
+    margin: auto !important;
+}
+
+/* Main background */
+
+body {
+    background: #f5f7fb !important;
+}
+
+/* Main heading */
+
+.main-title {
+    text-align: center;
+    font-size: 36px !important;
+    font-weight: 800 !important;
+    color: #26345c !important;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #737d95;
+    font-size: 15px;
+    margin-bottom: 30px;
+}
+
+/* Section cards */
+
+.section-card {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    border: 1px solid #e5e9f2;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(30, 45, 80, 0.04);
+}
+
+/* Buttons */
+
+button.primary {
+    background: linear-gradient(
+        135deg,
+        #6256d9,
+        #8774ed
+    ) !important;
+
+    border: none !important;
+    border-radius: 10px !important;
+    color: white !important;
+    font-weight: 600 !important;
+}
+
+/* Input fields */
+
+textarea,
+input {
+    border-radius: 10px !important;
+}
+
+/* Footer */
+
+.footer {
+    text-align: center;
+    color: #8992a6;
+    font-size: 13px;
+    padding: 20px;
+}
